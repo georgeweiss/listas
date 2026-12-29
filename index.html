@@ -31,16 +31,6 @@
     border:1px solid var(--line);background:var(--surface);color:var(--text);
     padding:12px 14px;font-size:16px;outline:none}
   input:focus{border-color:var(--gold)}
-  .talk{border:1px solid #3a3220;background:linear-gradient(180deg,#17150f,#121210);
-    border-radius:18px;padding:14px;margin:12px 0 18px}
-  .talk h2{margin:0 0 4px;font-size:13px;letter-spacing:2px;color:var(--gold2)}
-  .talk p{margin:0 0 10px;color:var(--silver);font-size:14px}
-  .talk .row{display:flex;gap:8px}
-  .talk input{flex:1;min-width:0}
-  button{font:inherit;cursor:pointer;border-radius:12px;min-height:48px;padding:0 16px;font-weight:700}
-  .btn-gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#171205;border:none}
-  .btn-dark{background:var(--surface2);color:var(--text);border:1px solid #4a4d55}
-  .notice{display:none;margin-top:10px;color:var(--gold2);font-size:14px}
   section.cat{margin:18px 0}
   .cat-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
   .cat-head .bar{width:4px;height:20px;border-radius:2px;background:var(--gold)}
@@ -75,23 +65,10 @@
 <nav class="tabs" id="tabs"></nav>
 <input type="search" id="search" placeholder="Buscar nesta lista…" aria-label="Buscar nesta lista">
 
-<div class="talk">
-  <h2>FALAR COM O MUZERA</h2>
-  <p>Na versão completa, você grava um áudio e o item entra sozinho na lista e categoria certas. Nesta demonstração, escreva ou dite pelo microfone do teclado.</p>
-  <div class="row">
-    <input type="text" id="talkInput" placeholder="Ex.: inclui café na lista de compras" aria-label="Pedido pro Muzera">
-    <button class="btn-gold" id="talkSend">Enviar</button>
-    <button class="btn-dark" id="talkRecord">● Gravar áudio</button>
-  </div>
-  <div class="notice" id="notice" role="status"></div>
-</div>
-
 <main id="lists"></main>
 
 <footer>
-  Versão de demonstração, com itens de exemplo salvos só no seu navegador.
-  A versão completa roda com servidor, banco sincronizado, transcrição de áudio e widget na tela inicial.
-  Arraste pela alça ≡ pra reordenar itens e categorias.
+  Itens de exemplo salvos só no seu navegador. Arraste pela alça ≡ pra reordenar itens e categorias.
 </footer>
 
 <script>
@@ -112,7 +89,7 @@ const SEED = {
     {cat:"Depois", items:[["Organizar fotos do celular","",false],["Renovar documentos","",true]]}
   ],
   ideias:[
-    {cat:"Em andamento", items:[["App de listas com áudio","esta página é a demonstração",false]]},
+    {cat:"Em andamento", items:[["App de listas","",false]]},
     {cat:"Já feito", items:[["Contador de treinos","",true]]}
   ]
 };
@@ -133,10 +110,6 @@ function counts(id){
   let total=0, done=0;
   for(const c of state.data[id]) for(const i of c.items){ total++; if(i.done) done++; }
   return {total, done};
-}
-function notice(msg){
-  const n = $("#notice"); n.textContent = msg; n.style.display = "block";
-  clearTimeout(notice._t); notice._t = setTimeout(()=>n.style.display="none", 5000);
 }
 function render(){
   $("#counts").innerHTML = LISTS.map(l=>{
@@ -259,21 +232,6 @@ function syncOrderFromDom(){
   save(); render();
 }
 $("#search").oninput=e=>{ query=e.target.value; render(); };
-$("#talkRecord").onclick=()=>notice("O áudio inteligente funciona na versão completa. Aqui, dite pelo microfone do teclado no campo ao lado.");
-function talkSend(){
-  const inp=$("#talkInput"); const t=inp.value.trim(); if(!t) return;
-  const clean=t.replace(/^(inclui|incluir|adiciona|adicionar|coloca|colocar)\s+/i,"")
-               .replace(/\s+na lista de (compras|pendências|pendencias|ideias).*$/i,"");
-  let target=state.active;
-  if(/compras/i.test(t)) target="compras";
-  else if(/pend/i.test(t)) target="pendencias";
-  else if(/ideia/i.test(t)) target="ideias";
-  state.data[target][0].items.push({title:clean.charAt(0).toUpperCase()+clean.slice(1),detail:"",done:false});
-  state.active=target; inp.value=""; save(); render();
-  notice("Incluí em "+LISTS.find(l=>l.id===target).name+" (demonstração).");
-}
-$("#talkSend").onclick=talkSend;
-$("#talkInput").onkeydown=e=>{ if(e.key==="Enter") talkSend(); };
 render();
 </script>
 </body>
