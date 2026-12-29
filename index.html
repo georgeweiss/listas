@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Listas — demonstração</title>
+<meta name="description" content="Versão de demonstração do app Listas: compras, pendências e ideias de apps, com contagem separada por lista e arrastar pra reordenar.">
+<style>
+  :root{
+    --bg:#0a0a0b; --surface:#141416; --surface2:#1b1b1e; --line:#2a2a2e;
+    --text:#f2f0ea; --silver:#b9bcc4; --muted:#8a8d96;
+    --gold:#c9a227; --gold2:#e8c766; --radius:14px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    padding:20px 16px calc(28px + env(safe-area-inset-bottom));max-width:640px;margin-inline:auto}
+  header h1{font-size:34px;margin:4px 0 2px;letter-spacing:.2px}
+  header p{color:var(--muted);margin:0 0 16px;font-size:14px}
+  .counts{display:flex;gap:10px;margin-bottom:14px}
+  .count{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;text-align:center}
+  .count b{display:block;font-size:20px;color:var(--gold2)}
+  .count span{font-size:12px;color:var(--silver)}
+  .tabs{display:flex;gap:8px;margin-bottom:12px}
+  .tab{flex:1;min-height:52px;border-radius:var(--radius);border:1px solid var(--line);
+    background:var(--surface);color:var(--silver);font-size:15px;font-weight:600;cursor:pointer;padding:8px 4px}
+  .tab small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:2px}
+  .tab.active{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#171205;border-color:transparent}
+  .tab.active small{color:#3d2f08}
+  input[type=search],input[type=text]{width:100%;min-height:48px;border-radius:var(--radius);
+    border:1px solid var(--line);background:var(--surface);color:var(--text);
+    padding:12px 14px;font-size:16px;outline:none}
+  input:focus{border-color:var(--gold)}
+  .talk{border:1px solid #3a3220;background:linear-gradient(180deg,#17150f,#121210);
+    border-radius:18px;padding:14px;margin:12px 0 18px}
+  .talk h2{margin:0 0 4px;font-size:13px;letter-spacing:2px;color:var(--gold2)}
+  .talk p{margin:0 0 10px;color:var(--silver);font-size:14px}
+  .talk .row{display:flex;gap:8px}
+  .talk input{flex:1;min-width:0}
+  button{font:inherit;cursor:pointer;border-radius:12px;min-height:48px;padding:0 16px;font-weight:700}
+  .btn-gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#171205;border:none}
+  .btn-dark{background:var(--surface2);color:var(--text);border:1px solid #4a4d55}
+  .notice{display:none;margin-top:10px;color:var(--gold2);font-size:14px}
+  section.cat{margin:18px 0}
+  .cat-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .cat-head .bar{width:4px;height:20px;border-radius:2px;background:var(--gold)}
+  .cat-head h3{margin:0;font-size:16px;flex:1}
+  .handle{cursor:grab;touch-action:none;color:var(--muted);font-size:18px;padding:6px 8px;user-select:none;-webkit-user-select:none}
+  .handle:active{cursor:grabbing;color:var(--gold2)}
+  ul.items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;min-height:8px}
+  li.item{display:flex;align-items:center;gap:10px;background:var(--surface);
+    border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
+  li.item.dragging,section.cat.dragging{opacity:.55;border-color:var(--gold)}
+  .check{width:26px;height:26px;flex:none;border-radius:8px;border:2px solid #4a4d55;
+    background:transparent;color:#171205;font-size:16px;line-height:1;padding:0;min-height:26px}
+  li.done .check{background:linear-gradient(180deg,var(--gold2),var(--gold));border-color:transparent}
+  .title{flex:1;min-width:0;overflow-wrap:anywhere}
+  li.done .title{color:var(--muted);text-decoration:line-through}
+  .detail{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+  .icon-btn{background:none;border:none;color:var(--muted);min-height:36px;padding:4px 6px;font-size:15px}
+  .add-row{display:flex;gap:8px;margin-top:10px}
+  .add-row input{flex:1;min-width:0;min-height:44px}
+  .add-row button{min-height:44px}
+  footer{color:var(--muted);font-size:13px;margin-top:28px;line-height:1.5}
+  footer a{color:var(--gold2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Listas</h1>
+  <p>Compras, pendências e ideias — cada lista com sua contagem, sem total misturado.</p>
+  <div class="counts" id="counts"></div>
+</header>
+
+<nav class="tabs" id="tabs"></nav>
+<input type="search" id="search" placeholder="Buscar nesta lista…" aria-label="Buscar nesta lista">
+
+<div class="talk">
+  <h2>FALAR COM O MUZERA</h2>
+  <p>Na versão completa, você grava um áudio e o item entra sozinho na lista e categoria certas. Nesta demonstração, escreva ou dite pelo microfone do teclado.</p>
+  <div class="row">
+    <input type="text" id="talkInput" placeholder="Ex.: inclui café na lista de compras" aria-label="Pedido pro Muzera">
+    <button class="btn-gold" id="talkSend">Enviar</button>
+    <button class="btn-dark" id="talkRecord">● Gravar áudio</button>
+  </div>
+  <div class="notice" id="notice" role="status"></div>
+</div>
+
+<main id="lists"></main>
+
+<footer>
+  Versão de demonstração, com itens de exemplo salvos só no seu navegador.
+  A versão completa roda com servidor, banco sincronizado, transcrição de áudio e widget na tela inicial.
+  Arraste pela alça ≡ pra reordenar itens e categorias.
+</footer>
+
+<script>
+"use strict";
+const LISTS = [
+  {id:"compras", name:"Compras"},
+  {id:"pendencias", name:"Pendências"},
+  {id:"ideias", name:"Ideias de apps"}
+];
+const SEED = {
+  compras:[
+    {cat:"Mercado", items:[["Café em grãos","pacote de 500 g",false],["Azeite de oliva","",true],["Frutas da semana","",false]]},
+    {cat:"Casa", items:[["Lâmpada reserva","",false],["Pilha AA recarregável","kit com 4",false]]},
+    {cat:"Treino", items:[["Tênis de corrida","número 43",false],["Garrafa de água 1 L","",true]]}
+  ],
+  pendencias:[
+    {cat:"Agora", items:[["Responder e-mails","",false],["Agendar revisão do carro","",false]]},
+    {cat:"Depois", items:[["Organizar fotos do celular","",false],["Renovar documentos","",true]]}
+  ],
+  ideias:[
+    {cat:"Em andamento", items:[["App de listas com áudio","esta página é a demonstração",false]]},
+    {cat:"Já feito", items:[["Contador de treinos","",true]]}
+  ]
+};
+const KEY = "listas-demo-v1";
+let state;
+try { state = JSON.parse(localStorage.getItem(KEY)) || null; } catch(e){ state = null; }
+if(!state || !state.data){
+  state = {active:"compras", data:{}};
+  for(const l of LISTS){
+    state.data[l.id] = SEED[l.id].map(c=>({cat:c.cat, items:c.items.map(i=>({title:i[0],detail:i[1],done:i[2]}))}));
+  }
+}
+let query = "";
+const $ = s=>document.querySelector(s);
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+function esc(s){ return s.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function counts(id){
+  let total=0, done=0;
+  for(const c of state.data[id]) for(const i of c.items){ total++; if(i.done) done++; }
+  return {total, done};
+}
+function notice(msg){
+  const n = $("#notice"); n.textContent = msg; n.style.display = "block";
+  clearTimeout(notice._t); notice._t = setTimeout(()=>n.style.display="none", 5000);
+}
+function render(){
+  $("#counts").innerHTML = LISTS.map(l=>{
+    const c = counts(l.id);
+    return `<div class="count"><b>${c.done}/${c.total}</b><span>${l.name}</span></div>`;
+  }).join("");
+  $("#tabs").innerHTML = LISTS.map(l=>{
+    const c = counts(l.id);
+    return `<button class="tab ${state.active===l.id?"active":""}" data-tab="${l.id}">${l.name}<small>${c.done}/${c.total} feitos</small></button>`;
+  }).join("");
+  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ state.active=b.dataset.tab; save(); render(); });
+
+  const q = query.trim().toLowerCase();
+  const cats = state.data[state.active];
+  $("#lists").innerHTML = cats.map((c,ci)=>{
+    const items = c.items.map((i,ii)=>({i,ii})).filter(({i})=>!q || (i.title+" "+i.detail).toLowerCase().includes(q));
+    if(q && !items.length) return "";
+    return `<section class="cat" data-cat="${ci}">
+      <div class="cat-head"><span class="bar"></span><h3>${esc(c.cat)}</h3>
+        <span class="handle" data-drag-cat="${ci}" title="Arrastar categoria" aria-label="Arrastar categoria">≡</span></div>
+      <ul class="items" data-items="${ci}">
+        ${items.map(({i,ii})=>`<li class="item ${i.done?"done":""}" data-item="${ci}:${ii}">
+          <button class="check" data-check="${ci}:${ii}" aria-label="Marcar feito">${i.done?"✓":""}</button>
+          <span class="title">${esc(i.title)}${i.detail?`<span class="detail">${esc(i.detail)}</span>`:""}</span>
+          <button class="icon-btn" data-edit="${ci}:${ii}" aria-label="Editar">✎</button>
+          <button class="icon-btn" data-del="${ci}:${ii}" aria-label="Excluir">✕</button>
+          <span class="handle" data-drag-item="${ci}:${ii}" title="Arrastar item" aria-label="Arrastar item">≡</span>
+        </li>`).join("")}
+      </ul>
+      <div class="add-row">
+        <input type="text" placeholder="Adicionar em ${esc(c.cat)}…" data-add-input="${ci}" aria-label="Novo item em ${esc(c.cat)}">
+        <button class="btn-dark" data-add="${ci}">Adicionar</button>
+      </div>
+    </section>`;
+  }).join("") || `<p style="color:var(--muted)">Nada encontrado.</p>`;
+
+  document.querySelectorAll("[data-check]").forEach(b=>b.onclick=()=>{
+    const [ci,ii]=b.dataset.check.split(":").map(Number);
+    const it=state.data[state.active][ci].items[ii]; it.done=!it.done; save(); render();
+  });
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+    const [ci,ii]=b.dataset.del.split(":").map(Number);
+    state.data[state.active][ci].items.splice(ii,1); save(); render();
+  });
+  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{
+    const [ci,ii]=b.dataset.edit.split(":").map(Number);
+    const it=state.data[state.active][ci].items[ii];
+    const t=prompt("Editar item", it.title);
+    if(t!==null && t.trim()){ it.title=t.trim(); save(); render(); }
+  });
+  document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>addItem(+b.dataset.add));
+  document.querySelectorAll("[data-add-input]").forEach(inp=>{
+    inp.onkeydown=e=>{ if(e.key==="Enter") addItem(+inp.dataset.addInput); };
+  });
+  bindDrag();
+}
+function addItem(ci){
+  const inp=document.querySelector(`[data-add-input="${ci}"]`);
+  const t=inp.value.trim(); if(!t) return;
+  state.data[state.active][ci].items.push({title:t,detail:"",done:false});
+  save(); render();
+}
+/* Arrastar pra reordenar (toque e mouse), pela alça ≡ */
+function bindDrag(){
+  document.querySelectorAll("[data-drag-item]").forEach(h=>{
+    h.onpointerdown=e=>startDrag(e, h.closest("li.item"), "item");
+  });
+  document.querySelectorAll("[data-drag-cat]").forEach(h=>{
+    h.onpointerdown=e=>startDrag(e, h.closest("section.cat"), "cat");
+  });
+}
+function startDrag(e, el, kind){
+  e.preventDefault();
+  el.classList.add("dragging");
+  const move=ev=>{
+    const under=document.elementFromPoint(ev.clientX, ev.clientY);
+    if(!under) return;
+    if(kind==="item"){
+      const over=under.closest("li.item");
+      if(over && over!==el){
+        const r=over.getBoundingClientRect();
+        const after=ev.clientY > r.top + r.height/2;
+        over.parentNode.insertBefore(el, after?over.nextSibling:over);
+      } else {
+        const ul=under.closest("ul.items");
+        if(ul && !ul.contains(el)) ul.appendChild(el);
+      }
+    } else {
+      const over=under.closest("section.cat");
+      if(over && over!==el){
+        const r=over.getBoundingClientRect();
+        const after=ev.clientY > r.top + r.height/2;
+        over.parentNode.insertBefore(el, after?over.nextSibling:over);
+      }
+    }
+  };
+  const up=()=>{
+    document.removeEventListener("pointermove",move);
+    document.removeEventListener("pointerup",up);
+    el.classList.remove("dragging");
+    syncOrderFromDom();
+  };
+  document.addEventListener("pointermove",move);
+  document.addEventListener("pointerup",up);
+}
+function syncOrderFromDom(){
+  const old=state.data[state.active];
+  const byCat={}; old.forEach((c,ci)=>byCat[ci]=c);
+  const next=[];
+  document.querySelectorAll("section.cat").forEach(sec=>{
+    const ci=+sec.dataset.cat;
+    const items=[];
+    sec.querySelectorAll("li.item").forEach(li=>{
+      const [oci,oii]=li.dataset.item.split(":").map(Number);
+      items.push(old[oci].items[oii]);
+    });
+    next.push({cat:byCat[ci].cat, items});
+  });
+  if(next.length) state.data[state.active]=next;
+  save(); render();
+}
+$("#search").oninput=e=>{ query=e.target.value; render(); };
+$("#talkRecord").onclick=()=>notice("O áudio inteligente funciona na versão completa. Aqui, dite pelo microfone do teclado no campo ao lado.");
+function talkSend(){
+  const inp=$("#talkInput"); const t=inp.value.trim(); if(!t) return;
+  const clean=t.replace(/^(inclui|incluir|adiciona|adicionar|coloca|colocar)\s+/i,"")
+               .replace(/\s+na lista de (compras|pendências|pendencias|ideias).*$/i,"");
+  let target=state.active;
+  if(/compras/i.test(t)) target="compras";
+  else if(/pend/i.test(t)) target="pendencias";
+  else if(/ideia/i.test(t)) target="ideias";
+  state.data[target][0].items.push({title:clean.charAt(0).toUpperCase()+clean.slice(1),detail:"",done:false});
+  state.active=target; inp.value=""; save(); render();
+  notice("Incluí em "+LISTS.find(l=>l.id===target).name+" (demonstração).");
+}
+$("#talkSend").onclick=talkSend;
+$("#talkInput").onkeydown=e=>{ if(e.key==="Enter") talkSend(); };
+render();
+</script>
+</body>
+</html>
